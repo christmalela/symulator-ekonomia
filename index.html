@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Symulator elastyczności cenowej – Administracja I rok</title>
+  <style>
+    :root {
+      --navy: #1B4F72;
+      --blue: #2874A6;
+      --bg: #F4F7FA;
+      --card: #FFFFFF;
+      --text: #262B32;
+      --muted: #5F6A76;
+      --red: #922B21;
+      --green: #1E8449;
+      --border: #DCE3EA;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 6px 24px rgba(27, 79, 114, 0.08);
+      border: 1px solid var(--border);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 2px solid var(--blue);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    h1 {
+      margin: 4px 0 0;
+      font-size: 22px;
+      color: var(--navy);
+    }
+    .lang-btn {
+      background: #EBF5FB;
+      color: var(--navy);
+      border: 1px solid var(--blue);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-btn:hover { background: #D6EAF8; }
+    .controls {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .price-pill {
+      background: var(--navy);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 15px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    .preset-btn, .mode-select {
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: #fff;
+    }
+    .card-title { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .card-name { font-size: 16px; font-weight: 700; color: var(--navy); margin: 4px 0 10px; }
+    .card-val { font-size: 26px; font-weight: 800; }
+    .card-diff { font-size: 13px; font-weight: 700; margin-top: 4px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .neu { color: var(--muted); }
+    .chart-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      background: #fff;
+    }
+    .bar-group { margin-bottom: 16px; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .bar-track {
+      background: #EDF2F7;
+      border-radius: 6px;
+      height: 22px;
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+    .note {
+      margin-top: 18px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+      background: #F2F6FA;
+      padding: 12px 14px;
+      border-left: 3px solid var(--blue);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <div class="badge" id="ui-badge">Praca zaliczeniowa • Administracja I rok</div>
+        <h1 id="ui-title">Symulator wpływu zmiany ceny na sprzedaż</h1>
+      </div>
+      <button class="lang-btn" onclick="toggleLang()" id="lang-btn">PL / FR</button>
+    </div>
+
+    <div class="controls">
+      <div class="slider-header">
+        <span id="ui-slider-lbl">Zmiana ceny produktu bazowego A:</span>
+        <span class="price-pill" id="price-display">+15%</span>
+      </div>
+      <input type="range" id="price-slider" min="-30" max="30" step="1" value="15" oninput="updateSim()" />
+
+      <div class="presets">
+        <button class="preset-btn" onclick="setScenario(-15)" id="btn-dec">Promocja -15%</button>
+        <button class="preset-btn" onclick="setScenario(0)" id="btn-zero">Stan początkowy (0%)</button>
+        <button class="preset-btn" onclick="setScenario(15)" id="btn-inc">Podwyżka +15%</button>
+        <select class="mode-select" id="sub-mode" onchange="updateSim()">
+          <option value="close" id="opt-close">Substytuty bliskie (Exy = +1,5)</option>
+          <option value="weak" id="opt-weak">Substytuty dalekie (Exy = +0,3)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-title" id="c1-sub">Produkt główny (baza)</div>
+        <div class="card-name" id="c1-name">Produkt A</div>
+        <div class="card-val" id="val-a">820 szt.</div>
+        <div class="card-diff neg" id="diff-a">-18,0% (baza: 1 000 szt.)</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="c2-sub">Korelacja ujemna (Exy = -1,2)</div>
+        <div class="card-name" id="c2-name">Produkt B (komplementarny)</div>
+        <div class="card-val" id="val-b">656 szt.</div>
+        <div class="card-diff neg" id="diff-b">-18,0% (baza: 800 szt.)</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="c3-sub">Korelacja dodatnia (Exy = +1,5)</div>
+        <div class="card-name" id="c3-name">Produkt C (substytucyjny)</div>
+        <div class="card-val" id="val-c">1 225 szt.</div>
+        <div class="card-diff pos" id="diff-c">+22,5% (baza: 1 000 szt.)</div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <div class="bar-group">
+        <div class="bar-label">
+          <span id="b1-lbl">Produkt A (produkt główny)</span>
+          <span id="b1-txt">820 szt.</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bar-a" style="width: 58%; background: #2874A6;"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label">
+          <span id="b2-lbl">Produkt B (dobro komplementarne)</span>
+          <span id="b2-txt">656 szt.</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bar-b" style="width: 47%; background: #922B21;"></div></div>
+      </div>
+
+      <div class="bar-group" style="margin-bottom: 0;">
+        <div class="bar-label">
+          <span id="b3-lbl">Produkt C (dobro substytucyjne)</span>
+          <span id="b3-txt">1 225 szt.</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bar-c" style="width: 87%; background: #1E8449;"></div></div>
+      </div>
+    </div>
+
+    <div class="note" id="ui-note">
+      <strong>Informacja o modelu:</strong> Narzędzie pomocnicze ilustrujące zależność między zmianą ceny dobra A a popytem na dobro komplementarne B (korelacja ujemna) oraz substytucyjne C (korelacja dodatnia). Wartości początkowe: Produkt A = 1 000 szt., Produkt B = 800 szt., Produkt C = 1 000 szt.
+    </div>
+  </div>
+
+  <script>
+    let lang = 'pl';
+    const baseA = 1000, baseB = 800, baseC = 1000;
+
+    const i18n = {
+      pl: {
+        badge: "Praca zaliczeniowa • Administracja I rok",
+        title: "Symulator wpływu zmiany ceny na sprzedaż",
+        sliderLbl: "Zmiana ceny produktu bazowego A:",
+        btnDec: "Promocja -15%",
+        btnZero: "Stan początkowy (0%)",
+        btnInc: "Podwyżka +15%",
+        optClose: "Substytuty bliskie (Exy = +1,5)",
+        optWeak: "Substytuty dalekie (Exy = +0,3)",
+        c1Sub: "Produkt główny (baza)",
+        c1Name: "Produkt A",
+        c2Sub: "Korelacja ujemna (Exy = -1,2)",
+        c2Name: "Produkt B (komplementarny)",
+        c3Name: "Produkt C (substytucyjny)",
+        b1Lbl: "Produkt A (produkt główny)",
+        b2Lbl: "Produkt B (dobro komplementarne)",
+        b3Lbl: "Produkt C (dobro substytucyjne)",
+        unit: "szt.",
+        baseWord: "baza",
+        note: "<strong>Informacja o modelu:</strong> Narzędzie pomocnicze ilustrujące zależność między zmianą ceny dobra A a popytem na dobro komplementarne B (korelacja ujemna) oraz substytucyjne C (korelacja dodatnia). Wartości początkowe: Produkt A = 1 000 szt., Produkt B = 800 szt., Produkt C = 1 000 szt."
+      },
+      fr: {
+        badge: "Devoir universitaire • Administration 1re année",
+        title: "Simulateur d'impact d'une variation de prix sur les ventes",
+        sliderLbl: "Variation du prix du produit de base A :",
+        btnDec: "Promotion -15%",
+        btnZero: "État initial (0%)",
+        btnInc: "Hausse +15%",
+        optClose: "Substituts proches (Exy = +1,5)",
+        optWeak: "Substituts faibles (Exy = +0,3)",
+        c1Sub: "Produit principal (base)",
+        c1Name: "Produit A",
+        c2Sub: "Corrélation négative (Exy = -1,2)",
+        c2Name: "Produit B (complémentaire)",
+        c3Name: "Produit C (substituable)",
+        b1Lbl: "Produit A (produit principal)",
+        b2Lbl: "Produit B (bien complémentaire)",
+        b3Lbl: "Produit C (bien substituable)",
+        unit: "unités",
+        baseWord: "base",
+        note: "<strong>Note sur le modèle :</strong> Outil pédagogique illustrant la relation entre le prix du bien A et la demande du bien complémentaire B (corrélation négative) et du bien substituable C (corrélation positive). Valeurs initiales : Produit A = 1 000, Produit B = 800, Produit C = 1 000."
+      }
+    };
+
+    function formatPct(val) {
+      const sign = val > 0 ? "+" : "";
+      return sign + val.toFixed(1).replace(".", ",") + "%";
+    }
+
+    function formatNum(num) {
+      return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    }
+
+    function setScenario(val) {
+      document.getElementById("price-slider").value = val;
+      updateSim();
+    }
+
+    function toggleLang() {
+      lang = lang === 'pl' ? 'fr' : 'pl';
+      const t = i18n[lang];
+      document.getElementById("ui-badge").textContent = t.badge;
+      document.getElementById("ui-title").textContent = t.title;
+      document.getElementById("ui-slider-lbl").textContent = t.sliderLbl;
+      document.getElementById("btn-dec").textContent = t.btnDec;
+      document.getElementById("btn-zero").textContent = t.btnZero;
+      document.getElementById("btn-inc").textContent = t.btnInc;
+      document.getElementById("opt-close").textContent = t.optClose;
+      document.getElementById("opt-weak").textContent = t.optWeak;
+      document.getElementById("c1-sub").textContent = t.c1Sub;
+      document.getElementById("c1-name").textContent = t.c1Name;
+      document.getElementById("c2-sub").textContent = t.c2Sub;
+      document.getElementById("c2-name").textContent = t.c2Name;
+      document.getElementById("c3-name").textContent = t.c3Name;
+      document.getElementById("b1-lbl").textContent = t.b1Lbl;
+      document.getElementById("b2-lbl").textContent = t.b2Lbl;
+      document.getElementById("b3-lbl").textContent = t.b3Lbl;
+      document.getElementById("ui-note").innerHTML = t.note;
+      updateSim();
+    }
+
+    function updateSim() {
+      const pct = parseFloat(document.getElementById("price-slider").value);
+      const mode = document.getElementById("sub-mode").value;
+      const t = i18n[lang];
+
+      const elastA = -1.2;
+      const elastB = -1.2;
+      const elastC = mode === "close" ? 1.5 : 0.3;
+
+      const chgA = pct * elastA;
+      const chgB = pct * elastB;
+      const chgC = pct * elastC;
+
+      const newA = Math.max(0, baseA * (1 + chgA / 100));
+      const newB = Math.max(0, baseB * (1 + chgB / 100));
+      const newC = Math.max(0, baseC * (1 + chgC / 100));
+
+      document.getElementById("price-display").textContent = (pct > 0 ? "+" : "") + pct + "%";
+      document.getElementById("c3-sub").textContent =
+        (lang === 'pl' ? "Korelacja dodatnia" : "Corrélation positive") +
+        ` (Exy = +${mode === "close" ? "1,5" : "0,3"})`;
+
+      document.getElementById("val-a").textContent = `${formatNum(newA)} ${t.unit}`;
+      document.getElementById("val-b").textContent = `${formatNum(newB)} ${t.unit}`;
+      document.getElementById("val-c").textContent = `${formatNum(newC)} ${t.unit}`;
+
+      setDiff("diff-a", chgA, baseA, t);
+      setDiff("diff-b", chgB, baseB, t);
+      setDiff("diff-c", chgC, baseC, t);
+
+      const maxScale = 1500;
+      document.getElementById("bar-a").style.width = Math.min(100, (newA / maxScale) * 100) + "%";
+      document.getElementById("bar-b").style.width = Math.min(100, (newB / maxScale) * 100) + "%";
+      document.getElementById("bar-c").style.width = Math.min(100, (newC / maxScale) * 100) + "%";
+
+      document.getElementById("b1-txt").textContent = `${formatNum(newA)} ${t.unit}`;
+      document.getElementById("b2-txt").textContent = `${formatNum(newB)} ${t.unit}`;
+      document.getElementById("b3-txt").textContent = `${formatNum(newC)} ${t.unit}`;
+    }
+
+    function setDiff(id, chg, base, t) {
+      const el = document.getElementById(id);
+      el.textContent = `${formatPct(chg)} (${t.baseWord}: ${formatNum(base)} ${t.unit})`;
+      el.className = "card-diff " + (chg > 0.05 ? "pos" : (chg < -0.05 ? "neg" : "neu"));
+    }
+
+    updateSim();
+  </script>
+</body>
+</html>
